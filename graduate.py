@@ -88,4 +88,4 @@ if __name__=='__main__':
  import concurrent.futures
  with concurrent.futures.ThreadPoolExecutor(4) as pool:
   out=dict(zip(pages,pool.map(fetch_roles,pages)))
- for n,rows in out.items():print(n,[(r['title'],r['term'],r['duration']) for r in rows])
+ for n,rows in out.items():print(n,[(r['title'],r['term'],r['duration']) for r in rows]) 

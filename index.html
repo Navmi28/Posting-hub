@@ -7,10 +7,10 @@ select,input[type=number]{font:inherit;padding:8px;background:white;color:inheri
 <main><h1>Job postings to Excel</h1><p>Paste student job boards or individual postings from multiple employers. Get one Excel workbook.</p>
 <section><b><label for=urls>Job links</label></b><textarea id=urls placeholder="https://company.com/careers/students&#10;https://jobs.lever.co/waabi" spellcheck=false></textarea>
 <div id=notice hidden><small>Generating shortly…</small> <button id=stop>Cancel</button></div>
-<details><summary>Filters and duplicate history</summary><label><input type=checkbox checked id=auto> Generate automatically when pasting into an empty box</label><label><input type=checkbox id=only checked> Find student and early-career roles on mixed job boards</label>
+<details><summary>Filters and duplicate history</summary><label><input type=checkbox checked id=auto> Generate automatically when pasting into an empty box</label><label><input type=checkbox id=internships checked> Internships &amp; co-ops</label><label><input type=checkbox id=earlyCareer checked> New grad &amp; early career</label><small>Clear both to include all roles.</small>
 <label><input id=canada type=checkbox> Canada only</label>
 <div class=opts>
-<label>Work term<select id=term><option value="">All terms</option><option>Winter</option><option>Spring</option><option>Summer</option><option>Fall</option></select></label>
+<label>Work term<select id=term><option value="">All terms</option><option>Fall</option><option>Winter</option><option>Summer</option></select></label>
 <label>Year<input type=number min=2000 max=2099 id=year placeholder="Any"></label>
 <label>Duration<select id=duration><option value="">Any length</option><option value=4>4 months</option><option value=8>8 months</option><option value=12>12 months</option><option value=16>16 months</option></select></label></div>
 <small>Filters exclude unknown values. Check Review for skipped links. Locations and terms are inferred from the posting.</small>
@@ -25,7 +25,7 @@ select,input[type=number]{font:inherit;padding:8px;background:white;color:inheri
 <button id=daily>Download daily Excel</button><small id=dailyStatus></small></details>
 <details><summary>Google Sheets</summary><p>After generating Excel, copy rows and paste into the first empty row of your shared Sheet. For automatic daily bank imports, a Sheet owner can install the <a href="./sheets.txt" target="_blank">Google Apps Script</a> once.</p>
 <ol><li>Open a <a href="https://sheets.new" target="_blank">new Google Sheet</a> or a trusted team spreadsheet.</li><li>Choose Extensions → Apps Script. Paste the script into a new script file and save it.</li><li>Run <b>install</b> and authorize Google access. The script creates a Posting Desk tab and appends unseen bank jobs each day around 10 a.m. Toronto time. Remove the syncJobs trigger to stop.</li></ol></details>
-<details><summary>Which sites work?</summary><p>Try public employer pages, Greenhouse, Lever, Ashby, Workday, SmartRecruiters or the employer shortcuts. For Workday, paste a student search or an individual job. The student filter uses titles and employment types and can miss unusual titles. Direct postings, bank shortcuts and filtered Workday searches keep their own scope. Location and other website filters may not carry over. Check the Review sheet for incomplete pages. Sign-in pages and some interactive sites cannot be read. Each run checks up to 2,500 links.</p></details>
+<details><summary>Which sites work?</summary><p>Try public employer pages, Greenhouse, Lever, Ashby, Workday, SmartRecruiters or the employer shortcuts. For Workday, paste a student search or an individual job. Role filters use job titles and available employment types. Clear both role filters to include all postings from the source. Location and other website filters may not carry over. Check the Review sheet for incomplete pages. Sign-in pages and some interactive sites cannot be read. Each run checks up to 2,500 links.</p></details>
 <details><summary>What’s included in the workbook?</summary><p>Work term, co-op job title, duration, posting and expiration dates, job link, additional information, contact and email. Each posting is checked for dates, duration and contact details. Blank core fields stay highlighted. Missing fields means the detail was not found. Review flags verification issues, including inaccessible pages and conflicting deadlines. Review extracted values before sharing, especially contacts and dates.</p></details></main>
 <script src="./excel.js"></script><script>
 const $=id=>document.getElementById(id)
@@ -61,13 +61,28 @@ $('prior').onchange=async e=>{
  remember(keys);$('newOnly').checked=true
  }catch{$('count').textContent='Choose a Posting Desk .xlsx file with a Job Posting Link column.'}
 }
+function matchesWorkTerm(value,term){
+ const seasons=value.match(/\b(?:fall|autumn|winter|summer)\b/gi)
+ if(seasons)return seasons.some(season=>(season.toLowerCase()==='autumn'?'fall':season.toLowerCase())===term.toLowerCase())
+ const firstMonth=value.match(/\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/i)?.[0].slice(0,3).toLowerCase()
+ const termMonths={Fall:['sep','oct','nov','dec'],Winter:['jan','feb','mar','apr'],Summer:['may','jun','jul','aug']}
+ return termMonths[term].includes(firstMonth)
+}
 function filters(){
+ const internships=$('internships').checked,earlyCareer=$('earlyCareer').checked
  const prior=historySet(),canada=$('canada').checked,term=$('term').value,year=$('year').value,duration=$('duration').value,skip=$('newOnly').checked
  return row=>{
+ if(internships||earlyCareer){
+ const type=(row[6]||'').match(/Employment type: ([^\u2022]+)/i)?.[1]||''
+ const role=row[1]+' '+type
+ const internship=/\b(?:interns?|internships?|co[-\s]?ops?|student[s]?|work placement|undergraduate|stagiaires?|alternance|summer (?:analyst|associate))\b/i.test(role)
+ const graduate=/\b(?:new (?:college |university )?grad(?:uate)?s?|recent graduates?|graduate (?:program(?:me)?|scheme|trainee|engineer|analyst|associate|development)|early[-\s]career|early talent|entry[-\s]level|junior|apprentice(?:ship)?s?)\b/i.test(role)
+ if(!(internships&&internship||earlyCareer&&graduate))return 'Role type different or unknown'
+ }
  const location=(row[6]||'').split(' • ').slice(1).join(' • ')
  if(canada&&!(/\b(Canada|Canadian|Toronto|Vancouver|Montreal|Montréal|Calgary|Waterloo|Ottawa|Edmonton|Halifax|Winnipeg|Saskatoon|Ontario|Quebec|Québec|Alberta|British Columbia|Nova Scotia|Manitoba|Saskatchewan|New Brunswick|Prince Edward Island|Newfoundland|Yukon|Nunavut|Northwest Territories)\b/i.test(location)||/,\s*(ON|BC|AB|QC|SK|NS|MB|NL|NB|PE|YT|NT|NU)\b/.test(location)))return 'Outside Canada or location unknown'
  const t=row[0]||''
- if(term&&!new RegExp({Summer:'summer|may|june|july|august',Winter:'winter|january|february',Fall:'fall|autumn|september|october',Spring:'spring|march|april'}[term],'i').test(t))return 'Work term different or unknown'
+ if(term&&!matchesWorkTerm(t,term))return 'Work term different or unknown'
  if(year&&!t.includes(year))return 'Year different or unknown'
  if(duration){
  const numbers=(row[2].match(/\d+/g)||[]).map(Number)
@@ -161,7 +176,7 @@ $('urls').onpaste=e=>{
 $('run').onclick=async()=>{
  cancelPaste()
  const q=new Set($('urls').value.trim().split(/\s+/).filter(Boolean)),rows=[],log=[]
- const only=$('only').checked,manual=new Set(q),mixed=new Set()
+ const only=false
  const reject=filters()
  let cursor=0,skipped=0,stamp='' 
  const seen=new Set(), summaries=new Map()
@@ -366,7 +381,6 @@ $('run').onclick=async()=>{
  return
  }
  if(result.links){
- if(result.partial||mixed.has(url))for(const v of result.links)mixed.add(v)
  if(result.partial){review++;record(url,'Review',result.note)}
  
  for(const v of result.links)q.add(v)
@@ -377,9 +391,6 @@ $('run').onclick=async()=>{
  }
  if(!result.partial&&!result.fromBackup)record(url,'Listing',result.total?(result.bank||'RBC')+' checked '+new Date().toISOString()+' • '+result.total+' jobs listed. '+(result.note||''):result.links.length+' links found. Check the source for additional pages.')
  }else if(result.row){
- if(only&&mixed.has(url)&&!manual.has(url)&&!/\b(interns?|internships?|students?|co[- ]?op|summer (analyst|associate)|new grad(uate)?s?|early talent|apprentice(ship)?|campus|stagiaires?)\b/i.test(result.row[1])){
- skipped++;record(url,'Filtered',result.row[1]);return
- }
  await inspect(result.row,result.inspect,result.note)
  }else{throw Error(result.error)}
  }catch(e){failed++;record(url,'Failed',e.message)}

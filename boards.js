@@ -23,6 +23,7 @@ export async function board(u,only){
  const add=(title,body,loc,start,end,url,category='',employer=name)=>{
  if(!title||!url?.startsWith('https://'))return
  const row=detail(employer,title,body,loc,start,end,url).row
+ if(category)row[6]+=' \u2022 Employment type: '+category
  jobs.push({row,category,match:student.test(title+' '+category)})
  }
  try{

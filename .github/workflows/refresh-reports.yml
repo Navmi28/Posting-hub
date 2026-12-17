@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run build:server
       - run: node daily.mjs
+      - name: Discard generated server bundle
+        run: git restore -- dist/server/index.js
       - name: Save refreshed reports
         run: |
           git config user.name 'github-actions[bot]'

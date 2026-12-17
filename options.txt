@@ -1,0 +1,65 @@
+const historyKey='posting-desk-v1'
+function jobKey(link){
+ const u=new URL(link)
+ for(const k of [...u.searchParams.keys()])if(/^(utm_|source$|ref$|gh_src$)/i.test(k))u.searchParams.delete(k)
+ u.hash=''
+ return u.href.replace(/\/$/,'')
+}
+function historySet(){
+ try{return new Set(JSON.parse(localStorage.getItem(historyKey)||'[]'))}catch{return new Set()}
+}
+function remember(keys){
+ const saved=historySet()
+ for(const key of keys)saved.add(key)
+ try{localStorage.setItem(historyKey,JSON.stringify([...saved]));$('count').textContent=saved.size+' links remembered in this browser.'}
+ catch{$('count').textContent='History unavailable. Allow browser storage.'}
+}
+$('count').textContent=historySet().size+' links remembered in this browser.'
+$('forget').onclick=()=>{if(confirm('Forget all export history on this browser?')){localStorage.removeItem(historyKey);$('count').textContent='History cleared.'}}
+$('prior').onchange=async e=>{
+ try{
+ const keys=[]
+ for(const file of e.target.files){
+ const book=new ExcelJS.Workbook()
+ await book.xlsx.load(await file.arrayBuffer())
+ const sheet=book.getWorksheet('Jobs')||book.worksheets[0]
+ const col=sheet.getRow(1).values.findIndex(x=>/job posting link/i.test(String(x)))
+ if(col<1)throw Error()
+ sheet.eachRow((r,i)=>{const c=r.getCell(col);if(i>1)try{keys.push(jobKey(c.hyperlink||c.text))}catch{}})
+ }
+ remember(keys);$('newOnly').checked=true
+ }catch{$('count').textContent='Choose a Posting Desk .xlsx file with a Job Posting Link column.'}
+}
+function filters(){
+ const prior=historySet(),canada=$('canada').checked,term=$('term').value,year=$('year').value,duration=$('duration').value,skip=$('newOnly').checked
+ return row=>{
+ const location=(row[6]||'').split(' • ').slice(1).join(' • ')
+ if(canada&&!(/\b(Canada|Canadian|Toronto|Vancouver|Montreal|Montréal|Calgary|Waterloo|Ottawa|Edmonton|Halifax|Winnipeg|Saskatoon|Ontario|Quebec|Québec|Alberta|British Columbia|Nova Scotia|Manitoba|Saskatchewan|New Brunswick|Prince Edward Island|Newfoundland|Yukon|Nunavut|Northwest Territories)\b/i.test(location)||/,\s*(ON|BC|AB|QC|SK|NS|MB|NL|NB|PE|YT|NT|NU)\b/.test(location)))return 'Outside Canada or location unknown'
+ const t=row[0]||''
+ if(term&&!new RegExp({Summer:'summer|may|june|july|august',Winter:'winter|january|february',Fall:'fall|autumn|september|october',Spring:'spring|march|april'}[term],'i').test(t))return 'Work term different or unknown'
+ if(year&&!t.includes(year))return 'Year different or unknown'
+ if(duration){
+ const numbers=(row[2].match(/\d+/g)||[]).map(Number)
+ if(!/months?/i.test(row[2])||!(numbers.includes(+duration)||(/[-–]| to /.test(row[2])&&numbers[0]<+duration&&numbers[1]>+duration)))return 'Duration different or unknown'
+ }
+ if(skip&&prior.has(jobKey(row[5])))return 'Previously exported'
+ return ''
+ }
+}
+let latest=[]
+$('copy').onclick=async()=>{
+ const text=latest.map(r=>r.map(x=>String(x||'').replace(/[\r\n\t]/g,' ').replace(/^([=+@-])/,"'$1")).join('\t')).join('\n')
+ try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied. Paste in Google Sheets.'}catch{$('copy').textContent='Clipboard unavailable. Import the Excel file into Sheets.'}
+}
+$('daily').onclick=async()=>{
+ try{
+ const d=await (await fetch('/daily.json',{cache:'no-store'})).json()
+ const list=$('fresh').checked?d.rows.filter(r=>d.fresh.includes(r[5])):d.rows
+ const check=filters(),selected=list.filter(r=>!check(r))
+ $('dailyStatus').textContent='Checked '+new Date(d.checked).toLocaleString()+' · '+selected.length+' matching jobs · '+d.issues.length+' issues'
+ if(!selected.length)return
+ const log=[[d.checked,'Daily check',d.rows.length+' jobs checked'],...d.issues.map(v=>[v,'Review','Incomplete or unavailable'])]
+ const a=document.createElement('a');a.href=URL.createObjectURL(await workbook(selected,log));a.download='Bank jobs.xlsx';a.click()
+ remember(selected.map(r=>jobKey(r[5])))
+ }catch{$('dailyStatus').textContent='Daily report unavailable. Try generating directly.'}
+}

@@ -1,0 +1,21 @@
+// Install in a Google Sheet via Extensions → Apps Script. Run install once.
+function install(){
+ const s=SpreadsheetApp.getActiveSpreadsheet()
+ PropertiesService.getScriptProperties().setProperty('sheet',s.getId())
+ syncJobs()
+ for(const t of ScriptApp.getProjectTriggers())if(t.getHandlerFunction()==='syncJobs')ScriptApp.deleteTrigger(t)
+ ScriptApp.newTrigger('syncJobs').timeBased().everyDays(1).atHour(10).inTimezone('America/Toronto').create()
+}
+function syncJobs(){
+ const data=JSON.parse(UrlFetchApp.fetch('https://posting-desk-ero-725.graciousgoby32.chatgpt.site/daily.json').getContentText())
+ if(!data.rows||!data.checked||Date.now()-Date.parse(data.checked)>48*3600000)throw Error('Daily report is missing or stale')
+ const s=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('sheet'))
+ const jobs=s.getSheetByName('Posting Desk')||s.insertSheet('Posting Desk')
+ if(!jobs.getLastRow())jobs.appendRow(['Work Term','Co-op Job Title','Duration','Posting Date','Posting Expiration Date','Job Posting Link','Additional Information','Contact for job posting (if different from above)','Contact Email (if different from above)'])
+ if(jobs.getRange('F1').getValue()!=='Job Posting Link')throw Error('Unexpected Posting Desk columns')
+ const seen=new Set(jobs.getRange(1,6,jobs.getLastRow()).getValues().flat())
+ const rows=data.rows.filter(r=>r.length===9&&!seen.has(r[5])).map(r=>r.map(x=>String(x||'').replace(/^([=+@-])/,"'$1")))
+ if(rows.length)jobs.getRange(jobs.getLastRow()+1,1,rows.length,9).setValues(rows)
+ jobs.setFrozenRows(1)
+ jobs.getRange('A1').setNote('Last report '+data.checked+' • '+data.issues.length+' issues')
+}

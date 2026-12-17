@@ -1,0 +1,21 @@
+async function workbook(rows,log,programs=[]){
+ const wb=new ExcelJS.Workbook()
+ for(const [name,cols,values,widths] of [
+ ['Jobs',['Work Term','Co-op Job Title','Duration','Posting Date','Posting Expiration Date','Job Posting Link','Additional Information','Contact for job posting (if different from above)','Contact Email (if different from above)'],rows,[20,52,19,19,26,48,46,36,36]],
+ ['Review',['Source','Status','Details'],log,[65,20,80]],...(programs.length?[["Programs",["Employer","Program (opening unverified)","Official link","Last checked"],programs,[26,48,64,47]]]:[])]){
+ const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]})
+ widths.forEach((w,i)=>ws.getColumn(i+1).width=w)
+ ws.autoFilter={from:'A1',to:{row:values.length+1,column:cols.length}}
+ for(const data of [cols,...values]){
+ const r=ws.addRow(data.map(x=>String(x||'').slice(0,32000)));r.height=52
+ r.eachCell({includeEmpty:true},(c,i)=>{
+ const link=/^https:\/\//.test(c.value)&&c.value.length<2000
+ if(link)c.value={text:c.value,hyperlink:c.value}
+ c.font={bold:r.number===1,color:{argb:r.number===1?'FFFFFFFF':link?'FF126DA1':'FF163C36'}}
+ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:r.number===1?'FF126354':!c.value&&i<6?'FFFFF0C4':r.number%2?'FFFFFFFF':'FFEDF6F4'}}
+ c.alignment={vertical:'middle',wrapText:true}
+ })
+ }
+ }
+ return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+}

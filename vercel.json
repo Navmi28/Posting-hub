@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": ".vercel-static",
+  "rewrites": [
+    {
+      "source": "/read",
+      "destination": "/api/read"
+    }
+  ]
+}

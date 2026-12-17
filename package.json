@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:server": "esbuild server.js --target=es2022 --bundle --format=esm --loader:.html=text --loader:.xlsx=binary --loader:.min.js=text --outfile=dist/server/index.js",
+    "build:vercel": "npm run build:server && node build-vercel.mjs"
   },
   "keywords": [],
   "author": "",

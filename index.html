@@ -288,10 +288,10 @@ $('run').onclick=async()=>{
  let failed=0,review=0,incomplete=0,attempts=0
  const fields=['work term','title','duration','posting date','expiration date','link','additional information','contact','email']
  const checked=new Set()
- async function inspect(row,extra){
+ async function inspect(row,extra,sourceNote){
  if(checked.has(row[5]))return
  checked.add(row[5])
- let note='Posting description read.',issue=false
+ let note=sourceNote||'Posting description read.',issue=Boolean(sourceNote)
  if(extra&&row.some(x=>!x)){
  $('statusText').textContent='Checking job descriptions · '+(++attempts)+' individual pages'
  try{
@@ -380,7 +380,7 @@ $('run').onclick=async()=>{
  if(only&&mixed.has(url)&&!manual.has(url)&&!/\b(interns?|internships?|students?|co[- ]?op|summer (analyst|associate)|new grad(uate)?s?|early talent|apprentice(ship)?|campus|stagiaires?)\b/i.test(result.row[1])){
  skipped++;record(url,'Filtered',result.row[1]);return
  }
- await inspect(result.row,result.inspect)
+ await inspect(result.row,result.inspect,result.note)
  }else{throw Error(result.error)}
  }catch(e){failed++;record(url,'Failed',e.message)}
  }))

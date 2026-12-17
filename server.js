@@ -19,6 +19,13 @@ function safe(u){
 function extract(h,u){
  const root=parseDocument(h),tags=name=>DomUtils.getElementsByTagName(name,root.children,true)
  const scripts=tags('script')
+ const meta=key=>tags('meta').find(el=>(el.attribs.property||el.attribs.name)?.toLowerCase()===key)?.attribs.content?.trim()||''
+ const structured=node=>{
+ if(Array.isArray(node))return node.flatMap(structured)
+ if(!node||typeof node!=='object')return []
+ if([node['@type']].flat().some(type=>typeof type==='string'&&/(^|[/#])JobPosting$/.test(type)))return [node]
+ return [node['@graph'],node.mainEntity].flatMap(structured)
+ }
  let j={},rbc=u.hostname==='jobs.rbc.com'
  if(rbc){
  const raw=scripts.map(s=>DomUtils.textContent(s)).find(s=>s.includes('phApp.ddo = '))
@@ -37,20 +44,32 @@ function extract(h,u){
  }
  }
  for(const el of scripts){
- if(el.attribs.type==='application/ld+json'&&!j.title)try{
+ if(el.attribs.type?.split(';')[0].trim().toLowerCase()==='application/ld+json'&&!j.title)try{
  const d=JSON.parse(DomUtils.textContent(el))
- const postings=[d].flat().flatMap(x=>x['@graph']||x).filter(x=>x['@type']==='JobPosting');if(postings.length===1)j=postings[0];else if(postings.length>1){const links=postings.map(x=>x.url).filter(x=>x&&safe(new URL(x,u))).map(x=>new URL(x,u).href);if(links.length)return {links,total:postings.length,bank:u.hostname,partial:true,note:'Check for additional results on the source page.'}}
+ const postings=structured(d);if(postings.length===1)j=postings[0];else if(postings.length>1){const links=postings.map(x=>x.url).filter(x=>x&&safe(new URL(x,u))).map(x=>new URL(x,u).href);if(links.length)return {links,total:postings.length,bank:u.hostname,partial:true,note:'Check for additional results on the source page.'}}
  }catch{}
  }
  const prop=k=>DomUtils.findOne(e=>e.attribs.itemprop===k,root.children)
  const val=k=>{const e=prop(k);return e?.attribs.content||(e?DomUtils.textContent(e).trim():'')}
  if(!j.title&&val('title')&&prop('description'))j={title:val('title'),description:val('description'),datePosted:val('datePosted'),validThrough:val('validThrough'),location:val('addressLocality'),hiringOrganization:{name:val('hiringOrganization')}}
- const heading=tags('h1')[0]
+ const main=tags('main')[0]||tags('article')[0]||root
+ const heading=DomUtils.getElementsByTagName('h1',main.children,true)[0]||tags('h1')[0]
  scripts.forEach(s=>DomUtils.removeElement(s))
- const visible=txt(DomUtils.getOuterHTML(tags('main')[0]||root).replace(/<[^>]+>/g,' $& '))
- const body=txt(String(j.description||'').replace(/<[^>]+>/g,' $& '))+' '+visible
- const title=j.title||(heading&&DomUtils.textContent(heading).trim())
- if(title&&(j.title||(/\/(?:jobs?|careers?|positions?|vacancies|openings?)\//i.test(u.pathname)&&tags("a").filter(a=>/\/jobs?\//.test(a.attribs.href)).length<3&&/responsibilities|job description|application deadline/i.test(body)))){
+ const visible=txt(DomUtils.getOuterHTML(main).replace(/<[^>]+>/g,' $& '))
+ const description=txt(String(j.description||meta('og:description')||meta('description')).replace(/<[^>]+>/g,' $& '))
+ const body=[...new Set([description,visible])].join(' ')
+ const headingText=heading&&DomUtils.textContent(heading).replace(/\s+/g,' ').trim()
+ const metadataTitle=meta('og:title')||meta('twitter:title')
+ const detailSections=body.match(/\b(?:job description|responsibilities|qualifications|what you['\u2019]ll do|what you['\u2019]ll need|about (?:the|this) (?:job|role)|application deadline|requirements)\b/gi)||[]
+ const distinctSections=new Set(detailSections.map(label=>label.toLowerCase()))
+ const apply=tags('a').concat(tags('button')).some(el=>/^(?:apply(?: now| for (?:this|the) (?:job|position|role))?|submit (?:your )?application)$/i.test(DomUtils.textContent(el).replace(/\s+/g,' ').trim()))
+ const genericHeading=/^(?:jobs?|careers?|opportunities|open positions|job openings|search(?: jobs)?|join (?:our|the) team|apply now|job details|access denied|sign in)(?:\s*[|:]|$)/i
+ const title=[j.title,headingText,metadataTitle].find(value=>typeof value==='string'&&value.trim()&&(value===j.title||!genericHeading.test(value)))?.trim()
+ const closed=/\b(?:this (?:job|posting|position|opening) (?:has been filled|is no longer available|has expired)|no longer accepting applications|posting has expired)\b/i
+ if(closed.test(visible.slice(0,3000)))return {error:'Expired posting'}
+ const inferred=!j.title
+ const looksLikePosting=distinctSections.size>=2||(apply&&distinctSections.size>=1)
+ if(title&&(!inferred||looksLikePosting)){
  const t=title+' '+body
  const facts=parseDescription(title,body)
  const {term,duration}=facts
@@ -59,7 +78,7 @@ function extract(h,u){
  const end=iso(j.postingEndDate||j.validThrough)||facts.end
  const info=[rbc?"RBC":j.hiringOrganization?.name||u.hostname,j.location||[j.jobLocation].flat()[0]?.address?.addressLocality,facts.note,match(t,/\b(hybrid|remote|on-site)\b/i)]
  if(end&&/day prior to the application deadline/i.test(t)&&Date.parse(end))info.push('Apply by '+new Date(Date.parse(end)-86400000).toISOString().slice(0,10)+' at 11:59 PM (day before expiry)')
- return {row:[term,title,duration,start.slice(0,10),end,u.href,info.filter(Boolean).join(' • '),facts.contact,facts.email]}
+ return {note:inferred?'Details extracted from the public page. Verify missing fields against the source.':undefined,row:[term,title,duration,start.slice(0,10),end,u.href,info.filter(Boolean).join(' • '),facts.contact,facts.email]}
  }
  if(/\/(?:jobs?|positions?)\/(?:\d{4,}|[\da-f-]{25,})(?:\/|$)/i.test(u.pathname)||/job (?:has been filled|is no longer available)|posting has expired/i.test(body.slice(0,1000)))return {error:'No active job details found at this link.'}
  const links=new Set()

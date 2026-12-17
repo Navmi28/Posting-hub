@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Posting Desk</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#183833;font:16px/1.5 system-ui}header{border-bottom:1px solid #dce3dc;background:white}nav,main{max-width:870px;margin:auto;padding:20px 24px}nav,b,footer{display:flex;align-items:center;gap:12px}nav{font-size:20px;font-weight:700;letter-spacing:-.7px}svg{background:#116553;border-radius:10px;padding:8px}small{font-size:13px;color:#62736e;font-weight:500;letter-spacing:0}nav small,footer button{margin-left:auto}main{padding-top:7vh}h1{font-size:clamp(34px,5vw,50px);letter-spacing:-2px;line-height:1.1;margin:0}p{color:#556a64;margin:14px 0 28px}section{background:white;padding:26px;border:1px solid #dae2dc;border-radius:18px;box-shadow:0 5px 16px #14382a08}button,a{font:inherit;color:#096652;cursor:pointer;font-weight:600}button{background:none;border:0}b button{margin-left:auto;font-size:14px}textarea{display:block;resize:vertical;width:100%;height:150px;border:1px solid #bacac3;border-radius:10px;padding:16px;margin:14px 0 20px;font:15px/1.7 system-ui;outline-color:#12735c}footer button,#save{background:#106652;padding:13px 22px;color:white;border-radius:10px}button:hover{filter:brightness(.82)}button:disabled{opacity:.6}details{margin:20px 4px;color:#50655d;font-size:14px}summary{cursor:pointer}#report{margin-top:24px;overflow-wrap:anywhere}#save:not([hidden]){display:inline-block;margin-bottom:16px}article{border-top:1px solid #ddd;padding:14px 0;font-size:14px}strong{color:#966009}h3{margin-top:0}@media(max-width:560px){footer{flex-wrap:wrap}footer button{width:100%}nav small{display:none}section{padding:16px}}
-select,input[type=number]{font:inherit;padding:8px;background:white;color:inherit;border:1px solid #becfc7;border-radius:7px;max-width:100%}.opts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.opts label{display:grid;gap:5px}details label{display:block;margin:12px 0}details button,#copy{background:#e7f3ee;border-radius:8px;padding:8px 12px}details input{max-width:100%}summary{font-weight:600}#dailyStatus,#count{display:block;margin:10px 0}#copy{margin-bottom:14px}
+select,input[type=number]{font:inherit;padding:8px;background:white;color:inherit;border:1px solid #becfc7;border-radius:7px;max-width:100%}.opts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.opts label{display:grid;gap:5px}details label{display:block;margin:12px 0}details button{background:#e7f3ee;border-radius:8px;padding:8px 12px}details input{max-width:100%}summary{font-weight:600}#count{display:block;margin:10px 0}
 </style>
 <header><nav><svg width=38 height=38 viewBox="0 0 24 24" fill=none stroke=white stroke-width=1.7><rect x=2 y=3 width=20 height=18 rx=3 /><path d="M2 9h20M2 15h20M9 9v12"/></svg>Posting Desk<small>External Relations</small></nav></header>
 <main><h1>Job postings to Excel</h1><p>Paste student job boards or individual postings from multiple employers. Get one Excel workbook.</p>
@@ -17,14 +17,8 @@ select,input[type=number]{font:inherit;padding:8px;background:white;color:inheri
 <label><input type=checkbox id=newOnly> Skip jobs from earlier exports</label>
 <small id=count></small><label>Compare with previous Excel files <input type=file multiple accept=".xlsx" id=prior></label>
 <button id=forget>Clear local history and backups</button></details><footer><small>Paste to generate · One link per line</small><button id=run>Generate Excel ↓</button></footer></section>
-<section hidden id=report aria-live=polite><h3 id=statusText></h3><a hidden id=save download="Co-op postings.xlsx">Download Excel</a><button hidden id=copy>Copy rows for Google Sheets</button><div id=list></div></section>
+<section hidden id=report aria-live=polite><h3 id=statusText></h3><a hidden id=save download="Co-op postings.xlsx">Download Excel</a><div id=list></div></section>
 <details style="margin:8px 0 14px"><summary>Employer shortcuts</summary><input id=findCompany type=search placeholder="Find an employer" aria-label="Find employer" style="width:100%;padding:10px;margin-top:12px;border:1px solid #bccfc6;border-radius:8px"><div id=banks style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"></div></details>
-<details><summary>Daily employer reports</summary>
-<p>The combined bank file covers RBC, TD, BMO, CIBC and Scotiabank. Other shortcuts use daily candidate lists and check individual postings when possible. Some lists are partial, international or sourced from the SimplifyJobs internship index. Program guides appear separately. If live access fails, the app can use matching reports up to 36 hours old or a successful import saved in this browser. Unknown links need a successful first read. Check the dates in Review.</p>
-<label><input type=checkbox id=fresh> Only jobs first seen in the latest check</label>
-<button id=daily>Download daily Excel</button><small id=dailyStatus></small></details>
-<details><summary>Google Sheets</summary><p>After generating Excel, copy rows and paste into the first empty row of your shared Sheet. For automatic daily bank imports, a Sheet owner can install the <a href="./sheets.txt" target="_blank">Google Apps Script</a> once.</p>
-<ol><li>Open a <a href="https://sheets.new" target="_blank">new Google Sheet</a> or a trusted team spreadsheet.</li><li>Choose Extensions → Apps Script. Paste the script into a new script file and save it.</li><li>Run <b>install</b> and authorize Google access. The script creates a Posting Desk tab and appends unseen bank jobs each day around 10 a.m. Toronto time. Remove the syncJobs trigger to stop.</li></ol></details>
 <details><summary>Which sites work?</summary><p>Try public employer pages, Greenhouse, Lever, Ashby, Workday, SmartRecruiters or the employer shortcuts. For Workday, paste a student search or an individual job. Role filters use job titles and available employment types. Clear both role filters to include all postings from the source. Location and other website filters may not carry over. Check the Review sheet for incomplete pages. Sign-in pages and some interactive sites cannot be read. Each run checks up to 2,500 links.</p></details>
 <details><summary>What’s included in the workbook?</summary><p>Work term, co-op job title, duration, posting and expiration dates, job link, additional information, contact and email. Each posting is checked for dates, duration and contact details. Blank core fields stay highlighted. Missing fields means the detail was not found. Review flags verification issues, including inaccessible pages and conflicting deadlines. Review extracted values before sharing, especially contacts and dates.</p></details></main>
 <script src="./excel.js"></script><script>
@@ -92,24 +86,6 @@ function filters(){
  return ''
  }
 }
-let latest=[]
-$('copy').onclick=async()=>{
- const text=latest.map(r=>r.map(x=>String(x||'').replace(/[\r\n\t]/g,' ').replace(/^([=+@-])/,"'$1")).join('\t')).join('\n')
- try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied. Paste in Google Sheets.'}catch{$('copy').textContent='Clipboard unavailable. Import the Excel file into Sheets.'}
-}
-$('daily').onclick=async()=>{
- try{
- const d=await (await fetch('./daily.json',{cache:'no-store'})).json()
- const list=$('fresh').checked?d.rows.filter(r=>d.fresh.includes(r[5])):d.rows
- const check=filters(),selected=list.filter(r=>!check(r))
- $('dailyStatus').textContent='Checked '+new Date(d.checked).toLocaleString()+' · '+selected.length+' matching jobs · '+d.issues.length+' issues'
- if(!selected.length)return
- const log=[[d.checked,'Daily check',d.rows.length+' jobs checked'],...d.issues.map(v=>[v,'Review','Incomplete or unavailable'])]
- const a=document.createElement('a');a.href=URL.createObjectURL(await workbook(selected,log));a.download='Bank jobs.xlsx';a.click()
- remember(selected.map(r=>jobKey(r[5])))
- }catch{$('dailyStatus').textContent='Daily report unavailable. Try generating directly.'}
-}
-
 const banks={
  RBC:'https://jobs.rbc.com/ca/en/featuredopportunities/student-early-talent-jobs',
  TD:'https://td.wd3.myworkdayjobs.com/en-US/TD_Bank_Careers?jobFamily=de769652963501ab29a8b80c0704c3aa',
@@ -299,7 +275,7 @@ $('run').onclick=async()=>{
  return task
  }
  if(!q.size){$('urls').focus();return}
- $('copy').hidden=true;$('run').disabled=true;$('report').hidden=false;$('save').hidden=true;$('list').replaceChildren()
+ $('run').disabled=true;$('report').hidden=false;$('save').hidden=true;$('list').replaceChildren()
  let failed=0,review=0,incomplete=0,attempts=0
  const fields=['work term','title','duration','posting date','expiration date','link','additional information','contact','email']
  const checked=new Set()
@@ -404,8 +380,6 @@ $('run').onclick=async()=>{
  if(programs.length)$('statusText').textContent+=' · '+programs.length+' program links'
  a.click()
  latest=rows
- $('copy').textContent='Copy rows for Google Sheets'
- $('copy').hidden=!rows.length
  remember(rows.map(r=>jobKey(r[5])))
  }else a.textContent='Download review report'
  }catch{$('statusText').textContent='Excel generation failed. Try a smaller batch.'}finally{persist();$('run').disabled=false}
